@@ -1,0 +1,556 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atendimento Virtual | Aurevitta</title>
+
+<style>
+:root {
+    --green: #173d32;
+    --green-light: #245747;
+    --cream: #f5f1e7;
+    --gold: #c6a45c;
+    --white: #fff;
+    --text: #26352f;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+}
+
+.container {
+    width: 100%;
+    max-width: 480px;
+    height: 100%;
+    max-height: 680px;
+    background: var(--white);
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 15px 45px rgba(23,61,50,.15);
+    display: flex;
+    flex-direction: column;
+}
+
+.header {
+    background: var(--green);
+    color: white;
+    padding: 22px 24px;
+    text-align: center;
+    border-bottom: 4px solid var(--gold);
+}
+
+.logo {
+    font-family: Georgia, serif;
+    font-size: 30px;
+    letter-spacing: 2px;
+    color: #f5e8c6;
+}
+
+.subtitle {
+    font-size: 12px;
+    margin-top: 7px;
+    color: #d9e4dc;
+    letter-spacing: 1px;
+}
+
+.status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: #d9e4dc;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    background: #8bd3a4;
+    border-radius: 50%;
+}
+
+.chat {
+    flex: 1;
+    min-height: 300px;
+    overflow-y: auto;
+    padding: 22px 18px;
+    background: #faf9f5;
+}
+
+.msg {
+    max-width: 88%;
+    width: fit-content;
+    background: white;
+    border: 1px solid #e8e8df;
+    border-radius: 14px 14px 14px 3px;
+    padding: 13px 15px;
+    margin-bottom: 15px;
+    font-size: 14px;
+    line-height: 1.6;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.msg.user {
+    margin-left: auto;
+    background: var(--green);
+    color: white;
+    border-color: var(--green);
+    border-radius: 14px 14px 3px 14px;
+}
+
+.options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 13px;
+}
+
+.option {
+    width: 100%;
+    border: 1px solid #d9dfd7;
+    background: white;
+    color: var(--green);
+    padding: 11px 12px;
+    border-radius: 9px;
+    text-align: left;
+    cursor: pointer;
+    font-size: 13px;
+    transition: .2s;
+}
+
+.option:hover {
+    background: #edf3ed;
+    border-color: var(--green-light);
+}
+
+.option.primary {
+    background: var(--green);
+    color: white;
+    border-color: var(--green);
+    text-align: center;
+    font-weight: bold;
+}
+
+.option.primary:hover {
+    background: var(--green-light);
+}
+
+.input-area {
+    display: flex;
+    gap: 9px;
+    padding: 15px;
+    background: white;
+    border-top: 1px solid #e9e9e2;
+}
+
+.input-area input {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #d9dfd7;
+    border-radius: 10px;
+    padding: 13px;
+    outline: none;
+    font-size: 14px;
+}
+
+.input-area input:focus {
+    border-color: var(--green-light);
+}
+
+.input-area button {
+    border: none;
+    background: var(--green);
+    color: white;
+    padding: 0 19px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.input-area button:hover {
+    background: var(--green-light);
+}
+
+.footer {
+    text-align: center;
+    padding: 13px;
+    background: var(--green);
+    color: #d9e4dc;
+    font-size: 11px;
+}
+
+@media (max-width: 480px) {
+    body {
+        padding: 0;
+        background: white;
+    }
+
+    .container {
+        max-width: none;
+        max-height: none;
+        height: 100vh;
+        height: 100dvh;
+        border-radius: 0;
+    }
+
+    .chat {
+        min-height: 0;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <header class="header">
+        <div class="logo">Aurevitta</div>
+        <div class="subtitle">CLÍNICA VETERINÁRIA</div>
+
+        <div class="status">
+            <span class="status-dot"></span>
+            Assistente virtual · Atendimento demonstrativo
+        </div>
+    </header>
+
+    <main class="chat" id="chatBody" aria-live="polite"></main>
+
+    <form class="input-area" id="chatForm">
+        <input
+            type="text"
+            id="chatInput"
+            placeholder="Digite sua mensagem..."
+            autocomplete="off"
+            aria-label="Digite sua mensagem"
+        >
+        <button type="submit">Enviar</button>
+    </form>
+
+    <footer class="footer">
+        Aurevitta Clínica Veterinária · Cuidado e carinho em cada detalhe.
+    </footer>
+
+</div>
+
+<script>
+const CONFIG = {
+    address: 'Rua Barata Ribeiro, Copacabana, Rio de Janeiro — RJ',
+    maps: 'https://www.google.com/maps/search/?api=1&query=Rua+Barata+Ribeiro%2C+Copacabana%2C+Rio+de+Janeiro+-+RJ',
+
+    // API PHP local do projeto Aurevitta no XAMPP
+    api: '../api/agendar.php'
+};
+
+const body = document.getElementById('chatBody');
+const input = document.getElementById('chatInput');
+
+let stage = 'name';
+let client = '';
+let phone = '';
+let pet = '';
+let species = '';
+let service = '';
+let saving = false;
+
+const services = {
+    consulta: 'Consulta veterinária — R$ 120,00 (valor demonstrativo).',
+    vacina: 'Vacinação — valores e protocolos sob consulta.',
+    exames: 'Exames laboratoriais — tipos, preparo e valores sob consulta.',
+    checkup: 'Check-up preventivo — consulte a equipe sobre avaliação e acompanhamento.',
+    orientacao: 'Orientação veterinária — converse com a equipe sobre os cuidados do seu pet.'
+};
+
+const serviceNames = {
+    consulta: 'Consulta veterinária',
+    vacina: 'Vacinação',
+    exames: 'Exames laboratoriais',
+    checkup: 'Check-up preventivo',
+    orientacao: 'Orientação veterinária'
+};
+
+function say(message, who = 'bot', buttons = []) {
+    const el = document.createElement('div');
+    el.className = 'msg ' + (who === 'user' ? 'user' : '');
+    el.textContent = message;
+
+    if (buttons.length) {
+        const box = document.createElement('div');
+        box.className = 'options';
+
+        buttons.forEach(([label, action, primary]) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'option' + (primary ? ' primary' : '');
+            button.textContent = label;
+            button.addEventListener('click', () => choose(label, action));
+            box.appendChild(button);
+        });
+
+        el.appendChild(box);
+    }
+
+    body.appendChild(el);
+    body.scrollTop = body.scrollHeight;
+}
+
+function menu() {
+    stage = 'menu';
+
+    say('Como podemos ajudar você hoje?', 'bot', [
+        ['🩺 Consulta veterinária · R$ 120,00', 'consulta'],
+        ['💉 Vacinação · sob consulta', 'vacina'],
+        ['🧪 Exames laboratoriais · sob consulta', 'exames'],
+        ['🩹 Check-up preventivo · sob consulta', 'checkup'],
+        ['💚 Orientação veterinária', 'orientacao'],
+        ['🐾 Plano de saúde Petlove', 'petlove'],
+        ['📍 Endereço e localização', 'location']
+    ]);
+}
+
+async function saveRequest() {
+    if (saving) return;
+
+    saving = true;
+    stage = 'saving';
+
+    say('Enviando sua solicitação para a Aurevitta... 🐾');
+
+    const dados = {
+        nome_tutor: client,
+        telefone: phone,
+        nome_pet: pet,
+        especie: species,
+        servico_interesse: serviceNames[service] || service,
+        mensagem: 'Solicitação realizada pelo chatbot do site. Aguardando contato da equipe para definição de data e horário.'
+    };
+
+    try {
+        const response = await fetch(CONFIG.api, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(dados)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || 'Não foi possível registrar a solicitação.');
+        }
+
+        stage = 'finished';
+
+        say(
+            `Solicitação registrada com sucesso! 💚
+
+Protocolo: ${result.id}
+Tutor: ${client}
+Pet: ${pet}
+Serviço: ${serviceNames[service] || service}
+
+Nossa equipe entrará em contato em breve para verificar a disponibilidade e combinar o melhor dia e horário para o atendimento do seu pet.
+
+Agradecemos por escolher a Aurevitta! 🐾`
+        );
+
+        say('Obrigado por confiar na Aurevitta! Você pode voltar ao menu se desejar.', 'bot', [
+            ['Voltar ao menu', 'menu']
+        ]);
+
+    } catch (error) {
+        console.error('Erro ao registrar solicitação:', error);
+
+        stage = 'confirm';
+
+        say('Não conseguimos registrar sua solicitação neste momento. Confira se o sistema está disponível e tente novamente.');
+
+        say('O que deseja fazer?', 'bot', [
+            ['Tentar novamente', 'save', true],
+            ['Voltar ao menu', 'menu']
+        ]);
+
+    } finally {
+        saving = false;
+    }
+}
+
+function choose(label, action) {
+    say(label, 'user');
+
+    if (action === 'menu') {
+        menu();
+        return;
+    }
+
+    if (action === 'save') {
+        saveRequest();
+        return;
+    }
+
+    if (action === 'map') {
+        window.open(CONFIG.maps, '_blank', 'noopener');
+        return;
+    }
+
+    if (action === 'book') {
+        stage = 'pet';
+        say('Qual é o nome do seu pet?');
+        return;
+    }
+
+    if (stage === 'menu' && services[action]) {
+        service = action;
+
+        say(services[action], 'bot', [
+            ['Solicitar agendamento', 'book', true],
+            ['Voltar ao menu', 'menu']
+        ]);
+
+        return;
+    }
+
+    if (stage === 'menu' && action === 'petlove') {
+        service = 'Plano de saúde Petlove';
+
+        say(
+            'A utilização do plano depende da cobertura e das condições contratadas. Confirme a aceitação diretamente com nossa equipe.',
+            'bot',
+            [
+                ['Voltar ao menu', 'menu']
+            ]
+        );
+
+        return;
+    }
+
+    if (stage === 'menu' && action === 'location') {
+        say(CONFIG.address + '\nVocê pode abrir a localização no Google Maps.', 'bot', [
+            ['Abrir Google Maps', 'map'],
+            ['Voltar ao menu', 'menu']
+        ]);
+
+        return;
+    }
+
+    if (stage === 'species') {
+        species = action;
+        stage = 'phone';
+
+        say('Qual telefone podemos utilizar para entrar em contato com você?');
+        return;
+    }
+}
+
+function submitText(value) {
+    const v = value.trim();
+
+    if (!v) return;
+
+    if (stage === 'name') {
+        client = v.slice(0, 120);
+        stage = 'menu';
+
+        say(`Prazer, ${client}! 💚`);
+        menu();
+        return;
+    }
+
+    if (stage === 'pet') {
+        pet = v.slice(0, 100);
+        stage = 'species';
+
+        say(`Qual é a espécie do(a) ${pet}?`, 'bot', [
+            ['Cachorro', 'Cachorro'],
+            ['Gato', 'Gato'],
+            ['Ave', 'Ave'],
+            ['Outro', 'Outro']
+        ]);
+
+        return;
+    }
+
+    if (stage === 'phone') {
+        const digits = v.replace(/\D/g, '');
+
+        if (digits.length < 10 || digits.length > 13) {
+            say('Digite um telefone válido, incluindo o DDD. Exemplo: (21) 99999-9999.');
+            return;
+        }
+
+        phone = v.slice(0, 20);
+        stage = 'confirm';
+
+        say(
+            `Confira seus dados:
+
+Tutor: ${client}
+Telefone: ${phone}
+Pet: ${pet} (${species})
+Serviço: ${serviceNames[service] || service}
+
+Nossa equipe entrará em contato para combinar o dia e horário conforme a disponibilidade.`,
+            'bot',
+            [
+                ['Confirmar e enviar solicitação', 'save', true],
+                ['Voltar ao menu', 'menu']
+            ]
+        );
+
+        return;
+    }
+
+    if (stage === 'confirm') {
+        say('Sua solicitação ainda não foi enviada. Utilize o botão de confirmação.');
+        return;
+    }
+
+    if (stage === 'finished') {
+        say('Sua solicitação já foi registrada. Nossa equipe entrará em contato em breve.');
+        return;
+    }
+
+    if (stage === 'saving') {
+        say('Aguarde enquanto enviamos sua solicitação.');
+        return;
+    }
+
+    say('Não entendi. Escolha uma opção do menu.');
+}
+
+document.getElementById('chatForm').addEventListener('submit', event => {
+    event.preventDefault();
+
+    const value = input.value;
+    input.value = '';
+
+    if (!value.trim()) return;
+
+    say(value, 'user');
+    submitText(value);
+});
+
+say('Olá! Que bom receber você na Aurevitta. 🐾 Para começar, como podemos chamar você?');
+
+input.focus();
+</script>
+
+</body>
+</html>
